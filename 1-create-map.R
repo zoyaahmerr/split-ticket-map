@@ -205,7 +205,8 @@ if (use_hex) {
 p <- panels_blue / panels_red
 
 # save
-out_file <- paste0("map-cumulative",
+dir.create("maps", showWarnings = FALSE)
+out_file <- paste0("maps/map-cumulative",
                    if (use_hex) "-hex" else "",
                    if (use_glmer) "-glmer" else "",
                    ".png")
