@@ -20,7 +20,6 @@
 use_hex <- FALSE  # TRUE = hexmap, FALSE = geographic CD map
 
 library(tidyverse)
-library(stringr)
 library(sf)
 library(arrow)
 library(haven)

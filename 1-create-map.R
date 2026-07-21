@@ -4,7 +4,6 @@ use_glmer <- FALSE  # TRUE = glmer predictions, FALSE = raw proportions
 
 # load libraries
 library(tidyverse)
-library(stringr)
 library(sf)
 library(arrow)
 library(haven)

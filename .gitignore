@@ -2,5 +2,6 @@
 .Rhistory
 .RData
 .Ruserdata
-/data
-/maps
+**/.DS_Store
+data/
+maps/
