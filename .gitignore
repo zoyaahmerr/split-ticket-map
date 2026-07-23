@@ -3,5 +3,9 @@
 .RData
 .Ruserdata
 **/.DS_Store
-data/
-maps/
+
+data/*
+!data/README.md
+
+maps/*
+!maps/README.md
