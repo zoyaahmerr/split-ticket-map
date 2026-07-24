@@ -2,8 +2,8 @@
 
 `02_create_ticket_splitting_figures.R` writes:
 
-- `map_ticket_splitting_hex.png`
-- `map_ticket_splitting_geographic.png`
+- `ticketsplit-ests_hex.png`
+- `ticketsplit-ests_geo.png`
 - `raw_vs_partially_pooled.pdf`
 
 `03_compare_ticket_splitting_models.R` writes:

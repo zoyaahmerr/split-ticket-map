@@ -9,5 +9,5 @@ data/*
 
 maps/*
 !maps/README.md
-!maps/map_ticket_splitting_hex.png
-!maps/map_ticket_splitting_geographic.png
+!maps/ticketsplit-ests_hex.png
+!maps/ticketsplit-ests_geo.png

@@ -65,6 +65,26 @@ hex_map_data <- bind_rows(lapply(
   }
 ))
 
+remove_polygon_holes <- function(geometry) {
+  geometry_without_holes <- map(
+    st_geometry(geometry),
+    \(feature) {
+      if (inherits(feature, "POLYGON")) {
+        st_polygon(list(feature[[1]]))
+      } else if (inherits(feature, "MULTIPOLYGON")) {
+        st_multipolygon(map(feature, \(polygon) list(polygon[[1]])))
+      } else {
+        rlang::abort("State boundary geometry must be polygonal.")
+      }
+    }
+  )
+
+  st_sfc(
+    geometry_without_holes,
+    crs = st_crs(geometry)
+  )
+}
+
 hex_state_boundaries <- hex_map_data |>
   select(year, cd, geometry) |>
   distinct(year, cd, .keep_all = TRUE) |>
@@ -73,14 +93,17 @@ hex_state_boundaries <- hex_map_data |>
   summarize(
     geometry = st_union(geometry),
     .groups = "drop"
+  ) |>
+  mutate(
+    geometry = remove_polygon_holes(geometry)
   )
 
 # Map helpers ----
-scale_limits <- c(0, 0.25)
-scale_breaks <- c(0, 0.025, 0.05, 0.075, 0.10, 0.15, 0.20, 0.25)
-scale_labels <- c("0%", "", "5%", "", "10%", "15%", "20%", "25%")
+scale_limits <- c(0, 0.15)
+scale_breaks <- seq(0, 0.15, by = 0.025)
+scale_labels <- scales::label_percent(accuracy = 0.1)
 blue_palette <- c("#e8f1f8", "#cfe3f2", "#9ecae1", "#4292c6", "#2171b5")
-red_palette <- c("#fde5dd", "#fbcfc4", "#fcae91", "#fb6a4a", "#cb181d")
+red_palette <- c("#fce9df", "#fbd2b8", "#fca66b", "#f47735", "#c94d1b")
 
 make_direction_map <- function(
   map_data,
@@ -144,7 +167,7 @@ make_direction_map <- function(
         barwidth = 0.38,
         barheight = 3.8,
         ticks = FALSE,
-        even.steps = FALSE
+        even.steps = TRUE
       )
     ) +
     ggh4x::facet_wrap2(
@@ -284,14 +307,14 @@ comparison_plot <- ggplot(
 dir.create("maps", showWarnings = FALSE)
 
 ggsave(
-  "maps/map_ticket_splitting_hex.png",
+  "maps/ticketsplit-ests_hex.png",
   plot = hex_map,
   width = 8,
   height = 3,
   dpi = 400
 )
 ggsave(
-  "maps/map_ticket_splitting_geographic.png",
+  "maps/ticketsplit-ests_geo.png",
   plot = geographic_map,
   width = 10,
   height = 3,

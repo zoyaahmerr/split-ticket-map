@@ -1,8 +1,8 @@
 # Split Ticket Map
 
-![Equal-area hex maps of congressional-district ticket splitting](maps/map_ticket_splitting_hex.png)
+![Equal-area hex maps of congressional-district ticket splitting](maps/ticketsplit-ests_hex.png)
 
-![Geographic maps of congressional-district ticket splitting](maps/map_ticket_splitting_geographic.png)
+![Geographic maps of congressional-district ticket splitting](maps/ticketsplit-ests_geo.png)
 
 Congressional-district maps of Republican-to-Democratic (RD) and
 Democratic-to-Republican (DR) ticket splitting in the 2008–2024 CCES cumulative
