@@ -151,6 +151,13 @@ analysis_data <- analysis_data_base |>
       drop = TRUE,
       sep = ":"
     ),
+    year_district_party = interaction(
+      year,
+      cd_up,
+      president_party,
+      drop = TRUE,
+      sep = ":"
+    ),
     year_party = interaction(
       year,
       president_party,
@@ -162,23 +169,39 @@ analysis_data <- analysis_data_base |>
       incumbency_status,
       drop = TRUE,
       sep = ":"
+    ),
+    year_party_incumbency = interaction(
+      year,
+      president_party,
+      incumbency_status,
+      drop = TRUE,
+      sep = ":"
     )
   )
 
 # Combined partial-pooling model ----
-# The district-party effect permits different geographic patterns for RD and DR
-# splitting. The fixed effects adjust for whether the target House candidate is
-# an incumbent, that candidate's continuous log tenure, and the district's
-# presidential vote share for the target candidate's party. The other two
-# random effects partially pool year-party and year-incumbency cells.
+# Fixed effects allow incumbency, continuous log tenure, and the nonlinear
+# district presidential-vote relationship to vary by split-ticket direction.
+# Presidential vote also interacts with incumbency and tenure. Random effects
+# distinguish persistent district-party patterns, election-specific
+# district-party deviations, and additive and interacted year-party-incumbency
+# variation.
 ticket_model <- glmer(
   split_ticket ~
-    target_incumbent +
-    log_target_tenure +
-    target_pres_share_centered +
+    president_party * (
+      target_incumbent +
+        log_target_tenure +
+        splines::ns(target_pres_share_centered, df = 3)
+    ) +
+    (
+      target_incumbent +
+        log_target_tenure
+    ):splines::ns(target_pres_share_centered, df = 3) +
     (1 | district_party) +
+    (1 | year_district_party) +
     (1 | year_party) +
-    (1 | year_incumbency),
+    (1 | year_incumbency) +
+    (1 | year_party_incumbency),
   data = analysis_data,
   family = binomial(link = "logit"),
   control = glmerControl(
@@ -208,8 +231,10 @@ raw_estimates <- analysis_data |>
     target_pres_share_centered,
     incumbency_status,
     district_party,
+    year_district_party,
     year_party,
-    year_incumbency
+    year_incumbency,
+    year_party_incumbency
   ) |>
   summarize(
     n = n(),
@@ -235,8 +260,10 @@ final_estimates <- partially_pooled_estimates |>
     target_incumbent = as.integer(target_incumbent),
     target_tenure_imputed = as.integer(target_tenure_imputed),
     district_party = as.character(district_party),
+    year_district_party = as.character(year_district_party),
     year_party = as.character(year_party),
-    year_incumbency = as.character(year_incumbency)
+    year_incumbency = as.character(year_incumbency),
+    year_party_incumbency = as.character(year_party_incumbency)
   )
 
 write_rds(

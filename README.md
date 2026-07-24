@@ -4,6 +4,75 @@ Congressional-district maps of Republican-to-Democratic (RD) and
 Democratic-to-Republican (DR) ticket splitting in the 2008–2024 CCES cumulative
 file.
 
+## Project scope
+
+- **Modeled sample:** 162,287 CCES respondents in contested Democratic–
+  Republican U.S. House general elections, producing 3,877
+  district-year-direction estimates.
+- **Election years:** 2008, 2012, 2016, 2020, and 2024. The downloadable
+  cumulative input covers 2006–2024, but the model uses presidential-election
+  years only.
+- **Outcome:** `split_ticket` equals one when a respondent voted for one major
+  party for president and the other major party for the House.
+- **Target candidate:** The House candidate from the party opposite the
+  respondent's presidential vote. Candidate covariates are current incumbency
+  and `log1p()` years of House service.
+- **District covariate:** The target House party's presidential two-party vote
+  share, centered at 50% and represented by a three-degree natural spline.
+- **Fixed-effect interactions:** Incumbency, tenure, and the presidential-vote
+  spline vary by split-ticket direction; the spline also interacts with
+  incumbency and tenure.
+- **Partial pooling:** Random intercepts are included for district-direction
+  within redistricting cycle, year-district-direction, year-direction,
+  year-incumbency, and year-direction-incumbency.
+- **Geography:** Geographic and equal-area hex congressional-district
+  boundaries come from the
+  [`fourthirtyfive`](https://github.com/kuriwaki/fourthirtyfive) package. Each
+  election uses the district plan for the Congress beginning the following
+  year.
+- **Model type:** This is a respondent-level binomial mixed model estimated
+  with `lme4::glmer()`, not conventional MRP: the repository has no
+  poststratification table.
+- **Missing tenure:** Missing values are replaced with the candidate-cell mean
+  calculated separately for incumbents and nonincumbents. The current input
+  data require no tenure imputations.
+- **Saved outputs:** The fitted model is stored as RDS; district estimates and
+  comparison tables are stored as Stata files; the maps are saved as PNGs and
+  the comparison plots as 4-by-4-inch PDFs.
+
+The main specification in R syntax is:
+
+```r
+lme4::glmer(
+  split_ticket ~
+    president_party * (
+      target_incumbent +
+        log_target_tenure +
+        splines::ns(target_pres_share_centered, df = 3)
+    ) +
+    (
+      target_incumbent +
+        log_target_tenure
+    ):splines::ns(target_pres_share_centered, df = 3) +
+    (1 | district_party) +
+    (1 | year_district_party) +
+    (1 | year_party) +
+    (1 | year_incumbency) +
+    (1 | year_party_incumbency),
+  data = analysis_data,
+  family = binomial(link = "logit"),
+  control = lme4::glmerControl(
+    optimizer = "bobyqa",
+    optCtrl = list(maxfun = 2e5)
+  )
+)
+```
+
+The current fit returns optimizer code zero with no convergence message.
+`lme4::isSingular()` is nevertheless true because the year-incumbency variance
+is estimated at zero after adding year-direction-incumbency; both terms remain
+in the specification above.
+
 ## Scripts
 
 - `00a_download_cces_cumulative.R` downloads the pinned 2006–2024 cumulative
@@ -14,13 +83,8 @@ file.
   identifies the incumbent candidate in each general election, calculates
   continuous years of House service and first-election years, and assembles
   congressional-district presidential two-party vote shares.
-- `01_estimate_ticket_splitting.R` fits one combined binomial mixed model for
-  both split-ticket directions. Its fixed effects are target-candidate
-  incumbency, continuous log tenure, and the district presidential vote share
-  for the target House party. Its random effects are district-party,
-  year-party, and year-incumbency. Missing tenure is imputed with the separate
-  incumbent or nonincumbent candidate-cell mean. It saves the fitted model as
-  an RDS file and the final district estimates as a Stata file.
+- `01_estimate_ticket_splitting.R` fits the combined binomial mixed model shown
+  above and saves the fitted model as RDS and the district estimates as Stata.
 - `02_create_ticket_splitting_figures.R` reads those estimates and creates the
   hex map, geographic map, and raw-versus-partially-pooled scatterplot.
 - `03_compare_ticket_splitting_models.R` recreates the previous

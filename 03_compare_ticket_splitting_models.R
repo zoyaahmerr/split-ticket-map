@@ -113,7 +113,7 @@ comparison_plot <- ggplot(
   coord_equal() +
   labs(
     x = "Previous interaction-only estimate",
-    y = "Incumbency + tenure + presidential vote estimate"
+    y = "Expanded interaction-model estimate"
   ) +
   theme_minimal(base_size = 8) +
   theme(
