@@ -7,11 +7,8 @@ library(patchwork)
 library(sf)
 library(tidyverse)
 
-options(tigris_use_cache = TRUE)
-
 # Data ----
-ticket_estimates_raw <- read_dta("data/ticket_splitting_estimates.dta")
-ticket_estimates <- ticket_estimates_raw |>
+ticket_estimates <- read_dta("data/ticket_splitting_estimates.dta") |>
   mutate(
     split_direction = factor(
       split_direction,
@@ -67,10 +64,11 @@ hex_state_boundaries <- hex_map_data |>
   )
 
 # Map helpers ----
-scale_breaks <- seq(0, 0.15, by = 0.025)
-scale_labels <- scales::label_percent(accuracy = 0.1)
-blue_palette <- c("grey96", "#c6dbef", "#6baed6", "#2171b5", "#084594")
-red_palette <- c("#fff5eb", "#fdd0a2", "#fd8d3c", "#d94801", "#7f2704")
+scale_limits <- c(0, 0.25)
+scale_breaks <- c(0, 0.025, 0.05, 0.075, 0.10, 0.15, 0.20, 0.25)
+scale_labels <- c("0%", "", "5%", "", "10%", "15%", "20%", "25%")
+blue_palette <- c("grey96", "#c6dbef", "#6baed6", "#3182bd", "#08519c")
+red_palette <- c("#fff5eb", "#fdd0a2", "#fd8d3c", "#e6550d", "#a63603")
 
 make_direction_map <- function(
   map_data,
@@ -111,7 +109,7 @@ make_direction_map <- function(
     state_boundary_layer +
     scale_fill_stepsn(
       colors = palette,
-      limits = c(0, 0.15),
+      limits = scale_limits,
       breaks = scale_breaks,
       labels = scale_labels,
       oob = scales::squish,
@@ -122,7 +120,8 @@ make_direction_map <- function(
         title.position = "left",
         barwidth = 8,
         barheight = 0.4,
-        ticks = FALSE
+        ticks = FALSE,
+        even.steps = FALSE
       )
     ) +
     ggh4x::facet_wrap2(

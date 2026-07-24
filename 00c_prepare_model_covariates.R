@@ -18,6 +18,10 @@ if (installed_cces_mrp_prep_version < minimum_cces_mrp_prep_version) {
 
 # Configuration ----
 presidential_years <- c(2008, 2012, 2016, 2020, 2024)
+data_directory <- Sys.getenv(
+  "SPLIT_TICKET_DATA_DIR",
+  unset = "data"
+)
 
 election_dates <- tribble(
   ~year, ~election_date,
@@ -156,7 +160,7 @@ build_presidential_vote <- function(year) {
 
 # Exact House service histories ----
 legislator_terms_raw <- legislator_urls |>
-  map_dfr(read_legislator_terms, .id = "source_file")
+  map_dfr(read_legislator_terms)
 
 house_terms <- legislator_terms_raw |>
   filter(
@@ -234,7 +238,6 @@ active_member_service <- active_house_members_base |>
   group_by(year, bioguide_id) |>
   summarize(
     house_service_years = sum(service_days) / 365.25,
-    house_terms_started = n_distinct(term_start),
     .groups = "drop"
   )
 
@@ -259,7 +262,10 @@ if (nrow(duplicate_active_members) > 0) {
 }
 
 # Match incumbents to general-election candidates ----
-candidate_data_raw <- read_dta("data/candidates_2006-2024.dta")
+candidate_data_raw <- read_dta(file.path(
+  data_directory,
+  "candidates_2006-2024.dta"
+))
 
 candidate_rows <- candidate_data_raw |>
   filter(
@@ -330,8 +336,7 @@ candidate_matches <- candidate_match_pool |>
     bioguide_id,
     first_house_start,
     first_elected_year,
-    house_service_years,
-    house_terms_started
+    house_service_years
   )
 
 house_candidate_tenure <- candidate_rows |>
@@ -342,8 +347,7 @@ house_candidate_tenure <- candidate_rows |>
   ) |>
   mutate(
     current_incumbent = as.integer(!is.na(bioguide_id)),
-    house_service_years = replace_na(house_service_years, 0),
-    house_terms_started = replace_na(house_terms_started, 0L)
+    house_service_years = replace_na(house_service_years, 0)
   )
 
 incumbency_disagreements <- house_candidate_tenure |>
@@ -383,8 +387,6 @@ if (
 }
 
 # Output ----
-dir.create("data", showWarnings = FALSE)
-
 house_member_tenure <- active_house_members |>
   mutate(
     election_date = as.character(election_date),
@@ -396,16 +398,16 @@ house_candidate_tenure_output <- house_candidate_tenure |>
 
 write_dta(
   house_member_tenure,
-  "data/house_member_tenure.dta",
+  file.path(data_directory, "house_member_tenure.dta"),
   version = 14
 )
 write_dta(
   house_candidate_tenure_output,
-  "data/house_candidate_tenure.dta",
+  file.path(data_directory, "house_candidate_tenure.dta"),
   version = 14
 )
 write_dta(
   cd_presidential_vote,
-  "data/cd_presidential_vote.dta",
+  file.path(data_directory, "cd_presidential_vote.dta"),
   version = 14
 )

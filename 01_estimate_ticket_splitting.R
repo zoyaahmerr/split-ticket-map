@@ -40,26 +40,6 @@ candidate_data <- candidate_tenure_raw |>
     inc_r = any(party == "R" & current_incumbent == 1),
     tenure_d = max_or_missing(house_service_years[party == "D"]),
     tenure_r = max_or_missing(house_service_years[party == "R"]),
-    first_elected_year_d = if (
-      any(party == "D" & current_incumbent == 1)
-    ) {
-      max(
-        first_elected_year[party == "D" & current_incumbent == 1],
-        na.rm = TRUE
-      )
-    } else {
-      NA_real_
-    },
-    first_elected_year_r = if (
-      any(party == "R" & current_incumbent == 1)
-    ) {
-      max(
-        first_elected_year[party == "R" & current_incumbent == 1],
-        na.rm = TRUE
-      )
-    } else {
-      NA_real_
-    },
     .groups = "drop"
   )
 
@@ -96,10 +76,6 @@ analysis_data_base <- survey_data_raw |>
     target_tenure_years = case_when(
       president_party == "R" ~ tenure_d,
       president_party == "D" ~ tenure_r
-    ),
-    target_first_elected_year = case_when(
-      president_party == "R" ~ first_elected_year_d,
-      president_party == "D" ~ first_elected_year_r
     ),
     target_pres_share = case_when(
       president_party == "R" ~ dem_pres_two_party_share,
@@ -227,7 +203,6 @@ raw_estimates <- analysis_data |>
     target_tenure_group_mean,
     target_tenure_imputed,
     target_tenure_years_imputed,
-    target_first_elected_year,
     log_target_tenure,
     target_pres_share,
     target_pres_share_centered,
@@ -254,8 +229,6 @@ partially_pooled_estimates <- raw_estimates |>
   )
 
 # Output ----
-dir.create("data", showWarnings = FALSE)
-
 final_estimates <- partially_pooled_estimates |>
   mutate(
     split_direction = as.character(split_direction),

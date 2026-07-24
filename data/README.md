@@ -1,11 +1,18 @@
 # Data
 
-Place the following local input files in this directory:
+The first two scripts generate the large, Git-ignored source inputs:
 
-- `candidates_2006-2024.dta`
-- `cumulative_2006-2024.feather`
+- `00a_download_cces_cumulative.R` writes
+  `cumulative_2006-2024.feather` from version 11.0 of
+  [DOI 10.7910/DVN/II2DB6](https://doi.org/10.7910/DVN/II2DB6)
+- `00b_download_candidates.R` writes `candidates_2006-2024.dta` from version
+  4.1 of
+  [DOI 10.7910/DVN/DGDRDT](https://doi.org/10.7910/DVN/DGDRDT)
 
-`00_prepare_model_covariates.R` writes:
+Both scripts use the `dataverse` R package and verify the downloaded file's MD5
+checksum and required columns.
+
+`00c_prepare_model_covariates.R` writes:
 
 - `house_member_tenure.dta`, containing each sitting House member's exact
   service tenure and first-election year at each presidential election

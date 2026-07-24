@@ -15,7 +15,6 @@ previous_model_data <- model.frame(main_model)
 # through their year interactions.
 previous_model <- glmer(
   split_ticket ~
-    1 +
     (1 | district_party) +
     (1 | year_party) +
     (1 | year_incumbency),
@@ -125,7 +124,6 @@ comparison_plot <- ggplot(
   )
 
 # Output ----
-dir.create("data", showWarnings = FALSE)
 dir.create("maps", showWarnings = FALSE)
 
 write_rds(

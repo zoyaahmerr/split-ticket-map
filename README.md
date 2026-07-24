@@ -6,7 +6,11 @@ file.
 
 ## Scripts
 
-- `00_prepare_model_covariates.R` downloads exact House service histories,
+- `00a_download_cces_cumulative.R` downloads the pinned 2006–2024 cumulative
+  CCES/CES Feather file from Harvard Dataverse.
+- `00b_download_candidates.R` downloads the original 2006–2024 CAGE candidate
+  Stata file from Harvard Dataverse.
+- `00c_prepare_model_covariates.R` downloads exact House service histories,
   identifies the incumbent candidate in each general election, calculates
   continuous years of House service and first-election years, and assembles
   congressional-district presidential two-party vote shares.
@@ -24,9 +28,22 @@ file.
   district estimates with the main specification in a 4-by-4-inch scatterplot
   and Stata tables.
 
-Run the scripts in numeric order.
+Run the scripts in alphanumeric order. The Dataverse scripts verify pinned
+dataset versions and MD5 checksums and leave an existing mismatched file
+untouched. The three `00` scripts honor `SPLIT_TICKET_DATA_DIR`, which permits
+testing the complete preparation stage in a directory other than `data/`.
 
-## Covariate sources
+## Data sources
+
+The cumulative CCES/CES input is version 11.0 of
+[DOI 10.7910/DVN/II2DB6](https://doi.org/10.7910/DVN/II2DB6). Version 11.0 is
+pinned because version 12 adds 2025 respondents and changes the source
+filename.
+
+The candidate input is version 4.1 of the
+[Candidates in American General Elections dataset](https://doi.org/10.7910/DVN/DGDRDT).
+The script requests the original Stata file rather than Dataverse's ingested
+tab-delimited representation.
 
 The tenure script uses exact House term start and end dates from the
 [`unitedstates/congress-legislators`](https://github.com/unitedstates/congress-legislators)
@@ -42,7 +59,7 @@ presidential-election results.
 
 ## Project directories
 
-- `data/` contains the local CCES and candidate input files.
+- `data/` contains downloaded inputs and generated model files.
 - `maps/` contains generated maps and the comparison plot.
 
 The contents of both directories are ignored by Git, apart from their
