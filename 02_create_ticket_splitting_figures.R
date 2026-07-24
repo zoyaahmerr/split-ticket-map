@@ -19,7 +19,19 @@ ticket_estimates <- read_dta("data/ticket_splitting_estimates.dta") |>
     )
   )
 
+sample_summary <- read_dta("data/ticket_splitting_sample_summary.dta")
+
 presidential_years <- sort(unique(ticket_estimates$year))
+
+national_split_labels <- sample_summary |>
+  filter(!is.na(year)) |>
+  transmute(
+    year = as.character(as.integer(year)),
+    label = glue::glue(
+      "(Overall: {scales::percent(national_split_share, accuracy = 0.1)})"
+    )
+  ) |>
+  deframe()
 
 # Map data ----
 geographic_map_data <- bind_rows(lapply(
@@ -76,7 +88,9 @@ make_direction_map <- function(
   palette,
   legend_position,
   state_boundaries = NULL,
-  show_year_labels = TRUE
+  facet_labels = NULL,
+  facet_text_size = 8,
+  facet_text_face = "bold"
 ) {
   direction_map_data <- map_data |>
     filter(split_direction == direction)
@@ -93,15 +107,10 @@ make_direction_map <- function(
     )
   }
 
-  year_strip <- if (show_year_labels) {
-    element_text(
-      size = 8,
-      hjust = 0.5,
-      face = "bold",
-      margin = margin(b = 0)
-    )
+  map_labeller <- if (is.null(facet_labels)) {
+    label_value
   } else {
-    element_blank()
+    as_labeller(facet_labels)
   }
 
   ggplot(direction_map_data, aes(fill = model_estimate)) +
@@ -128,7 +137,8 @@ make_direction_map <- function(
       ~year,
       nrow = 1,
       axes = TRUE,
-      remove_labels = "all"
+      remove_labels = "all",
+      labeller = map_labeller
     ) +
     coord_sf(
       datum = NA,
@@ -147,7 +157,12 @@ make_direction_map <- function(
       legend.text = element_text(size = 5.5, color = "grey30"),
       panel.spacing.x = grid::unit(0.08, "lines"),
       plot.margin = margin(0, 0, 0, 0),
-      strip.text = year_strip
+      strip.text = element_text(
+        size = facet_text_size,
+        hjust = 0.5,
+        face = facet_text_face,
+        margin = margin(b = 0)
+      )
     )
 }
 
@@ -160,8 +175,7 @@ make_combined_map <- function(
     direction = "R presidential vote → D House vote",
     palette = blue_palette,
     legend_position = "top",
-    state_boundaries = state_boundaries,
-    show_year_labels = TRUE
+    state_boundaries = state_boundaries
   )
   map_dr <- make_direction_map(
     map_data = map_data,
@@ -169,7 +183,9 @@ make_combined_map <- function(
     palette = red_palette,
     legend_position = "bottom",
     state_boundaries = state_boundaries,
-    show_year_labels = FALSE
+    facet_labels = national_split_labels,
+    facet_text_size = 7,
+    facet_text_face = "plain"
   )
 
   map_rd / map_dr
@@ -244,14 +260,14 @@ ggsave(
   "maps/map_ticket_splitting_hex.png",
   plot = hex_map,
   width = 8,
-  height = 3,
+  height = 3.2,
   dpi = 300
 )
 ggsave(
   "maps/map_ticket_splitting_geographic.png",
   plot = geographic_map,
   width = 10,
-  height = 3,
+  height = 3.2,
   dpi = 300
 )
 ggsave(

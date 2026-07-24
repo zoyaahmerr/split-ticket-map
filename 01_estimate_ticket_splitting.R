@@ -7,7 +7,17 @@ library(lme4)
 library(tidyverse)
 
 # Data ----
-survey_data_raw <- read_feather("data/cumulative_2006-2024.feather")
+survey_data_raw <- read_feather(
+  "data/cumulative_2006-2024.feather",
+  col_select = c(
+    year,
+    cd_up,
+    voted_pres_party,
+    voted_rep_party,
+    weight,
+    vv_turnout_gvm
+  )
+)
 candidate_tenure_raw <- read_dta("data/house_candidate_tenure.dta")
 cd_presidential_vote_raw <- read_dta("data/cd_presidential_vote.dta")
 
@@ -178,6 +188,83 @@ analysis_data <- analysis_data_base |>
       sep = ":"
     )
   )
+
+# Sample statistics ----
+candidate_data_presidential <- candidate_data |>
+  filter(year %in% presidential_years)
+
+uncontested_summary_by_year <- candidate_data_presidential |>
+  group_by(year) |>
+  summarize(
+    total_cds = n(),
+    uncontested_cds = sum(!contested),
+    uncontested_cd_share = mean(!contested),
+    .groups = "drop"
+  )
+
+imputation_summary_by_year <- analysis_data |>
+  group_by(year) |>
+  summarize(
+    model_rows = n(),
+    imputed_rows = sum(target_tenure_imputed),
+    imputed_row_share = mean(target_tenure_imputed),
+    .groups = "drop"
+  )
+
+national_split_summary_by_year <- analysis_data_base |>
+  # `weight` is comparable across all five elections; `vvweight` begins later.
+  filter(
+    contested %in% TRUE,
+    vv_turnout_gvm == "Voted",
+    !is.na(weight),
+    weight > 0
+  ) |>
+  group_by(year) |>
+  summarize(
+    validated_rows = n(),
+    validated_weight_sum = sum(weight),
+    national_split_share = weighted.mean(split_ticket, weight),
+    .groups = "drop"
+  )
+
+sample_summary_by_year <- uncontested_summary_by_year |>
+  left_join(
+    imputation_summary_by_year,
+    by = "year",
+    relationship = "one-to-one"
+  ) |>
+  left_join(
+    national_split_summary_by_year,
+    by = "year",
+    relationship = "one-to-one"
+  ) |>
+  mutate(summary_scope = as.character(year), .before = year)
+
+sample_summary_overall <- tibble(
+  summary_scope = "Overall",
+  year = NA_integer_,
+  total_cds = nrow(candidate_data_presidential),
+  uncontested_cds = sum(candidate_data_presidential$contested %in% FALSE),
+  uncontested_cd_share = uncontested_cds / total_cds,
+  model_rows = nrow(analysis_data),
+  imputed_rows = sum(analysis_data$target_tenure_imputed),
+  imputed_row_share = imputed_rows / model_rows,
+  validated_rows = NA_integer_,
+  validated_weight_sum = NA_real_,
+  national_split_share = NA_real_
+)
+
+sample_summary <- bind_rows(
+  sample_summary_overall,
+  sample_summary_by_year
+)
+
+print(sample_summary)
+write_dta(
+  sample_summary,
+  "data/ticket_splitting_sample_summary.dta",
+  version = 14
+)
 
 # Combined partial-pooling model ----
 # Fixed effects allow incumbency, continuous log tenure, and the nonlinear

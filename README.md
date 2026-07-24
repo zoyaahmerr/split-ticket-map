@@ -33,12 +33,31 @@ file.
 - **Model type:** This is a respondent-level binomial mixed model estimated
   with `lme4::glmer()`, not conventional MRP: the repository has no
   poststratification table.
-- **Missing tenure:** Missing values are replaced with the candidate-cell mean
-  calculated separately for incumbents and nonincumbents. The current input
-  data require no tenure imputations.
+- **Missing covariates:** Missing tenure is replaced with the candidate-cell
+  mean calculated separately for incumbents and nonincumbents. The current
+  input data require imputation for 0 of 162,287 modeled rows (0.0%).
+- **Uncontested districts:** The model excludes 232 of 2,175 district-election
+  cells (10.7%) because the House contest lacks either a Democratic or a
+  Republican candidate. The yearly counts and percentages are shown below.
 - **Saved outputs:** The fitted model is stored as RDS; district estimates and
-  comparison tables are stored as Stata files; the maps are saved as PNGs and
-  the comparison plots as 4-by-4-inch PDFs.
+  sample/comparison tables are stored as Stata files; the maps are saved as
+  PNGs and the comparison plots as 4-by-4-inch PDFs.
+
+| Election | Uncontested CDs | Share of 435 CDs | Validated national split |
+|:---------|----------------:|-----------------:|-------------------------:|
+| 2008 | 55 | 12.6% | 10.9% |
+| 2012 | 46 | 10.6% | 8.0% |
+| 2016 | 65 | 14.9% | 8.7% |
+| 2020 | 28 | 6.4% | 3.6% |
+| 2024 | 38 | 8.7% | 3.7% |
+
+The red map facets report each year's national ticket-splitting percentage.
+These are descriptive estimates, not model predictions: the script takes the
+`weight`-weighted mean among validated general-election voters with major-party
+presidential and House votes in contested districts. The
+[cumulative CCES guide](https://github.com/kuriwaki/cces_cumulative/blob/main/guide/guide_cumulative_2006-2025.qmd)
+documents `weight` as the comparable year-specific weight; `vvweight` begins
+later and is not available across all five elections.
 
 The main specification in R syntax is:
 
@@ -84,13 +103,16 @@ in the specification above.
   continuous years of House service and first-election years, and assembles
   congressional-district presidential two-party vote shares.
 - `01_estimate_ticket_splitting.R` fits the combined binomial mixed model shown
-  above and saves the fitted model as RDS and the district estimates as Stata.
+  above, saves the fitted model as RDS, and saves the district estimates and
+  sample statistics as Stata.
 - `02_create_ticket_splitting_figures.R` reads those estimates and creates the
   hex map, geographic map, and raw-versus-partially-pooled scatterplot.
 - `03_compare_ticket_splitting_models.R` recreates the previous
   interaction-only model, saves it temporarily as an RDS file, and compares its
   district estimates with the main specification in a 4-by-4-inch scatterplot
   and Stata tables.
+- `website_footer.html` contains a paste-ready description of the banner
+  figure's data, model, and sources.
 
 Run the scripts in alphanumeric order. The Dataverse scripts verify pinned
 dataset versions and MD5 checksums and leave an existing mismatched file
