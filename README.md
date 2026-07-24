@@ -1,13 +1,17 @@
 # Split Ticket Map
 
+![Equal-area hex maps of congressional-district ticket splitting](maps/map_ticket_splitting_hex.png)
+
+![Geographic maps of congressional-district ticket splitting](maps/map_ticket_splitting_geographic.png)
+
 Congressional-district maps of Republican-to-Democratic (RD) and
 Democratic-to-Republican (DR) ticket splitting in the 2008–2024 CCES cumulative
 file.
 
 ## Project scope
 
-- **Modeled sample:** 162,287 CCES respondents in contested Democratic–
-  Republican U.S. House general elections, producing 3,877
+- **Modeled sample:** 162,287 CCES respondents in U.S. House general elections
+  with both Democratic and Republican candidates, producing 3,877
   district-year-direction estimates.
 - **Election years:** 2008, 2012, 2016, 2020, and 2024. The downloadable
   cumulative input covers 2006–2024, but the model uses presidential-election
@@ -36,15 +40,16 @@ file.
 - **Missing covariates:** Missing tenure is replaced with the candidate-cell
   mean calculated separately for incumbents and nonincumbents. The current
   input data require imputation for 0 of 162,287 modeled rows (0.0%).
-- **Uncontested districts:** The model excludes 232 of 2,175 district-election
-  cells (10.7%) because the House contest lacks either a Democratic or a
-  Republican candidate. The yearly counts and percentages are shown below.
+- **No Democratic–Republican contest:** The model excludes 232 of 2,175
+  district-election cells (10.7%) because the House race lacks either a
+  Democratic or a Republican candidate. The yearly counts and percentages are
+  shown below.
 - **Saved outputs:** The fitted model is stored as RDS; district estimates and
   sample/comparison tables are stored as Stata files; the maps are saved as
   PNGs and the comparison plots as 4-by-4-inch PDFs.
 
-| Election | Uncontested CDs | Share of 435 CDs | Validated national split |
-|:---------|----------------:|-----------------:|-------------------------:|
+| Election | CDs without D–R contest | Share of 435 CDs | Validated national split |
+|:---------|------------------------:|-----------------:|-------------------------:|
 | 2008 | 55 | 12.6% | 10.9% |
 | 2012 | 46 | 10.6% | 8.0% |
 | 2016 | 65 | 14.9% | 8.7% |
@@ -54,7 +59,7 @@ file.
 The red map facets report each year's national ticket-splitting percentage.
 These are descriptive estimates, not model predictions: the script takes the
 `weight`-weighted mean among validated general-election voters with major-party
-presidential and House votes in contested districts. The
+presidential and House votes in districts with both major-party candidates. The
 [cumulative CCES guide](https://github.com/kuriwaki/cces_cumulative/blob/main/guide/guide_cumulative_2006-2025.qmd)
 documents `weight` as the comparable year-specific weight; `vvweight` begins
 later and is not available across all five elections.

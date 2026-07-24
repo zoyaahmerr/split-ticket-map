@@ -45,7 +45,7 @@ candidate_data <- candidate_tenure_raw |>
   mutate(cd = glue::glue("{state}-{str_pad(dist, 2, pad = '0')}")) |>
   group_by(year, cd) |>
   summarize(
-    contested = any(party == "D") & any(party == "R"),
+    two_party_contested = any(party == "D") & any(party == "R"),
     inc_d = any(party == "D" & current_incumbent == 1),
     inc_r = any(party == "R" & current_incumbent == 1),
     tenure_d = max_or_missing(house_service_years[party == "D"]),
@@ -107,7 +107,7 @@ analysis_data_base <- survey_data_raw |>
 # districts by their number of survey respondents.
 tenure_imputation_values <- analysis_data_base |>
   filter(
-    contested %in% TRUE,
+    two_party_contested %in% TRUE,
     !is.na(target_incumbent)
   ) |>
   distinct(
@@ -125,7 +125,7 @@ tenure_imputation_values <- analysis_data_base |>
 
 analysis_data <- analysis_data_base |>
   filter(
-    contested %in% TRUE,
+    two_party_contested %in% TRUE,
     !is.na(target_incumbent),
     !is.na(target_pres_share)
   ) |>
@@ -193,12 +193,12 @@ analysis_data <- analysis_data_base |>
 candidate_data_presidential <- candidate_data |>
   filter(year %in% presidential_years)
 
-uncontested_summary_by_year <- candidate_data_presidential |>
+excluded_no_dr_summary_by_year <- candidate_data_presidential |>
   group_by(year) |>
   summarize(
     total_cds = n(),
-    uncontested_cds = sum(!contested),
-    uncontested_cd_share = mean(!contested),
+    no_dr_contest_cds = sum(!two_party_contested),
+    no_dr_contest_cd_share = mean(!two_party_contested),
     .groups = "drop"
   )
 
@@ -214,7 +214,7 @@ imputation_summary_by_year <- analysis_data |>
 national_split_summary_by_year <- analysis_data_base |>
   # `weight` is comparable across all five elections; `vvweight` begins later.
   filter(
-    contested %in% TRUE,
+    two_party_contested %in% TRUE,
     vv_turnout_gvm == "Voted",
     !is.na(weight),
     weight > 0
@@ -227,7 +227,7 @@ national_split_summary_by_year <- analysis_data_base |>
     .groups = "drop"
   )
 
-sample_summary_by_year <- uncontested_summary_by_year |>
+sample_summary_by_year <- excluded_no_dr_summary_by_year |>
   left_join(
     imputation_summary_by_year,
     by = "year",
@@ -244,8 +244,10 @@ sample_summary_overall <- tibble(
   summary_scope = "Overall",
   year = NA_integer_,
   total_cds = nrow(candidate_data_presidential),
-  uncontested_cds = sum(candidate_data_presidential$contested %in% FALSE),
-  uncontested_cd_share = uncontested_cds / total_cds,
+  no_dr_contest_cds = sum(
+    candidate_data_presidential$two_party_contested %in% FALSE
+  ),
+  no_dr_contest_cd_share = no_dr_contest_cds / total_cds,
   model_rows = nrow(analysis_data),
   imputed_rows = sum(analysis_data$target_tenure_imputed),
   imputed_row_share = imputed_rows / model_rows,

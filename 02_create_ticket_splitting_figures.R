@@ -79,21 +79,29 @@ hex_state_boundaries <- hex_map_data |>
 scale_limits <- c(0, 0.25)
 scale_breaks <- c(0, 0.025, 0.05, 0.075, 0.10, 0.15, 0.20, 0.25)
 scale_labels <- c("0%", "", "5%", "", "10%", "15%", "20%", "25%")
-blue_palette <- c("grey96", "#c6dbef", "#6baed6", "#3182bd", "#08519c")
-red_palette <- c("#fff5eb", "#fdd0a2", "#fd8d3c", "#e6550d", "#a63603")
+blue_palette <- c("#e8f1f8", "#cfe3f2", "#9ecae1", "#4292c6", "#2171b5")
+red_palette <- c("#fde5dd", "#fbcfc4", "#fcae91", "#fb6a4a", "#cb181d")
 
 make_direction_map <- function(
   map_data,
   direction,
   palette,
-  legend_position,
   state_boundaries = NULL,
   facet_labels = NULL,
-  facet_text_size = 8,
-  facet_text_face = "bold"
+  facet_text_size = 10,
+  facet_text_face = "bold",
+  district_border_color = "white",
+  district_border_width = 0.05,
+  state_border_width = 0.1
 ) {
   direction_map_data <- map_data |>
     filter(split_direction == direction)
+
+  legend_title <- if (direction == "R presidential vote → D House vote") {
+    "R for President\n→ D for House"
+  } else {
+    "D for President\n→ R for House"
+  }
 
   state_boundary_layer <- if (is.null(state_boundaries)) {
     NULL
@@ -102,7 +110,8 @@ make_direction_map <- function(
       data = state_boundaries,
       fill = NA,
       color = "black",
-      linewidth = 0.1,
+      linewidth = state_border_width,
+      linejoin = "round",
       inherit.aes = FALSE
     )
   }
@@ -114,7 +123,11 @@ make_direction_map <- function(
   }
 
   ggplot(direction_map_data, aes(fill = model_estimate)) +
-    geom_sf(color = "white", linewidth = 0.05) +
+    geom_sf(
+      color = district_border_color,
+      linewidth = district_border_width,
+      linejoin = "round"
+    ) +
     state_boundary_layer +
     scale_fill_stepsn(
       colors = palette,
@@ -123,12 +136,13 @@ make_direction_map <- function(
       labels = scale_labels,
       oob = scales::squish,
       na.value = "white",
-      name = direction,
+      name = legend_title,
       guide = guide_coloursteps(
-        direction = "horizontal",
-        title.position = "left",
-        barwidth = 8,
-        barheight = 0.4,
+        direction = "vertical",
+        title.position = "top",
+        label.position = "right",
+        barwidth = 0.38,
+        barheight = 3.8,
         ticks = FALSE,
         even.steps = FALSE
       )
@@ -146,15 +160,18 @@ make_direction_map <- function(
     ) +
     theme_void(base_size = 8) +
     theme(
-      legend.position = legend_position,
+      legend.position = "left",
+      legend.justification = "center",
       legend.box.margin = margin(0, 0, 0, 0),
       legend.margin = margin(0, 0, 0, 0),
       legend.title = element_text(
-        size = 7,
+        size = 7.5,
         face = "bold",
-        margin = margin(r = 4)
+        hjust = 0.5,
+        margin = margin(b = 3)
       ),
-      legend.text = element_text(size = 5.5, color = "grey30"),
+      legend.text = element_text(size = 6.25, color = "grey30"),
+      legend.spacing.x = grid::unit(0.05, "lines"),
       panel.spacing.x = grid::unit(0.08, "lines"),
       plot.margin = margin(0, 0, 0, 0),
       strip.text = element_text(
@@ -168,24 +185,31 @@ make_direction_map <- function(
 
 make_combined_map <- function(
   map_data,
-  state_boundaries = NULL
+  state_boundaries = NULL,
+  district_border_color = "white",
+  district_border_width = 0.05,
+  state_border_width = 0.1
 ) {
   map_rd <- make_direction_map(
     map_data = map_data,
     direction = "R presidential vote → D House vote",
     palette = blue_palette,
-    legend_position = "top",
-    state_boundaries = state_boundaries
+    state_boundaries = state_boundaries,
+    district_border_color = district_border_color,
+    district_border_width = district_border_width,
+    state_border_width = state_border_width
   )
   map_dr <- make_direction_map(
     map_data = map_data,
     direction = "D presidential vote → R House vote",
     palette = red_palette,
-    legend_position = "bottom",
     state_boundaries = state_boundaries,
     facet_labels = national_split_labels,
-    facet_text_size = 7,
-    facet_text_face = "plain"
+    facet_text_size = 7.5,
+    facet_text_face = "plain",
+    district_border_color = district_border_color,
+    district_border_width = district_border_width,
+    state_border_width = state_border_width
   )
 
   map_rd / map_dr
@@ -194,7 +218,10 @@ make_combined_map <- function(
 # Maps ----
 hex_map <- make_combined_map(
   map_data = hex_map_data,
-  state_boundaries = hex_state_boundaries
+  state_boundaries = hex_state_boundaries,
+  district_border_color = "grey85",
+  district_border_width = 0.03,
+  state_border_width = 0.055
 )
 geographic_map <- make_combined_map(geographic_map_data)
 
@@ -260,15 +287,15 @@ ggsave(
   "maps/map_ticket_splitting_hex.png",
   plot = hex_map,
   width = 8,
-  height = 3.2,
-  dpi = 300
+  height = 3,
+  dpi = 400
 )
 ggsave(
   "maps/map_ticket_splitting_geographic.png",
   plot = geographic_map,
   width = 10,
-  height = 3.2,
-  dpi = 300
+  height = 3,
+  dpi = 400
 )
 ggsave(
   "maps/raw_vs_partially_pooled.pdf",

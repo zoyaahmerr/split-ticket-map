@@ -26,7 +26,7 @@ checksum and required columns.
 - `ticket_splitting_model.rds`, containing the fitted mixed model
 - `ticket_splitting_estimates.dta`, containing the final district-level table
 - `ticket_splitting_sample_summary.dta`, containing model-row imputation,
-  uncontested-district exclusion, and validated-voter national ticket-splitting
+  two-party-contest exclusion, and validated-voter national ticket-splitting
   statistics
 
 `03_compare_ticket_splitting_models.R` writes:
